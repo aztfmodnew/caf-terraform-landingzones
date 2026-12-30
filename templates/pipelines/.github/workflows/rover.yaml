@@ -2,297 +2,213 @@
 # Copyright (c) Microsoft Corporation
 # Licensed under the MIT License.
 #
+# Reusable workflow: run a single rover deploy step inside a Docker container.
+# Supports level0 through level4, OIDC authentication (no client secrets),
+# and both GitHub-hosted and self-hosted runners.
+#
 
 name: "Run terraform with CAF rover"
 
 on:
   workflow_call:
     inputs:
-      bootstrap:
-        default: false
-        type: boolean
       terraform_code_repository:
-        description: "Git repository of the the terraform entry code."
+        description: "Git repository of the terraform landing zones code."
         required: false
+        default: "https://github.com/aztfmodnew/caf-terraform-landingzones.git"
         type: string
       terraform_code_ref:
-        description: "Tag or branch name."
+        description: "Tag or branch name of the landing zones repository."
         required: false
+        default: "main"
         type: string
       terraform_action:
-        description: "Terraform action one of (plan_apply, apply)"
+        description: "Terraform action: plan | plan_apply | apply | destroy"
         type: string
-        default: plan
+        default: "plan_apply"
       terraform_action_plan:
-        description: "Terraform action plan and additional parameters"
+        description: "Extra args for plan step"
         type: string
         required: false
       terraform_action_apply:
-        description: "Terraform action apply and additional parameters"
+        description: "Extra args for apply step"
         type: string
         required: false
-      tenant:
-        description: "Azure Active Directory tenant domain name (e.g: mytenant.onmicrosoft.com or the default custom domain) or the GUID."
-        required: false
-        type: string
-      client_id:
-        description: Client Id to login Azure profile with OIDC
-        required: false
-        type: string
-      tenant_id:
-        description: Tenant Id to login Azure profile with OIDC
-        required: false
-        type: string
       landingzone_code_path:
-        description: Path of the terraform code
+        description: "Path of the terraform code (relative to GITHUB_WORKSPACE)"
         required: false
+        default: "landingzones/caf_solution"
         type: string
       landingzone_configuration_path:
-        description: Path of the configuration files
-        required: false
+        description: "Path of the configuration tfvars folder"
+        required: true
         type: string
       tfstate:
-        description: name of the tfstate
-        required: false
+        description: "Name of the tfstate file"
+        required: true
         type: string
       launchpad:
-        description: Boolean value to specify if the deployment is the launchpad or not
-        default: false
+        description: "true if this is the launchpad deployment"
+        default: "false"
         type: string
       environment:
-        description: Name of the CAF environment
-        required: false
+        description: "CAF environment name"
+        required: true
         type: string
       level:
-        description: CAF terraform level of the deployment
+        description: "CAF level (level0, level1, level2, level3, level4)"
         required: false
-        default: level0
+        default: "level0"
         type: string
       caf_identity_aad_key:
-        description: Tag's name of the Keyvault wit the credential to use.
-        required: false
-        type: string
-      auth_mode:
-        description: Authentication runtime mode (legacy_secret, oidc, hybrid). If not provided, uses repository variable CAF_AUTH_MODE, then falls back to legacy_secret.
+        description: "Key vault tag for credential lookup (ignored in oidc mode)"
         required: false
         type: string
       plan_path:
-        description: Full path of the of terraform plan
+        description: "Full path for the terraform plan file"
         required: false
+        type: string
+      rover_image:
+        description: "Rover Docker image to use"
+        required: false
+        default: "aztfmodnew/rover:1.14.6-2603.1222"
+        type: string
+      runner:
+        description: "GitHub Actions runner label (e.g. ubuntu-latest or self-hosted)"
+        required: false
+        default: "ubuntu-latest"
+        type: string
+      github_environment:
+        description: "Optional GitHub Environment name for scoped OIDC credentials (monorepo/multirepo)"
+        required: false
+        default: ""
         type: string
     secrets:
       AZURE_CLIENT_ID:
         required: true
       AZURE_TENANT_ID:
         required: true
-      AZURE_LAUNCHPAD_SUBSCRIPTION_ID:
-        required: false
       AZURE_MANAGEMENT_SUBSCRIPTION_ID:
+        required: false
+      AZURE_LAUNCHPAD_SUBSCRIPTION_ID:
         required: false
       AZURE_TARGET_SUBSCRIPTION_ID:
         required: true
 
-
 env:
-  TF_CLI_ARGS: '-no-color'
+  TF_CLI_ARGS: "-no-color"
   TF_REGISTRY_DISCOVERY_RETRY: 5
   TF_REGISTRY_CLIENT_TIMEOUT: 15
   ROVER_RUNNER: true
 
-{% raw %}
 jobs:
   rover:
-    name: ${{ inputs.level }}
-    runs-on: [self-hosted, platform]
+    name: ${{ inputs.level }} / ${{ inputs.tfstate }}
+    runs-on: ${{ inputs.runner }}
+    environment: ${{ inputs.github_environment != '' && inputs.github_environment || null }}
     permissions:
       id-token: write
       contents: read
-    
+
     steps:
-      
-      - name: Resolve launchpad subscription secret
+      - name: Checkout configuration repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve launchpad subscription
         id: subscription
         shell: bash
         run: |
-          subscription_id="${{ secrets.AZURE_MANAGEMENT_SUBSCRIPTION_ID }}"
-          if [ -z "${subscription_id}" ]; then
-            subscription_id="${{ secrets.AZURE_LAUNCHPAD_SUBSCRIPTION_ID }}"
-          fi
-
-          if [ -z "${subscription_id}" ]; then
-            echo "One of AZURE_MANAGEMENT_SUBSCRIPTION_ID or AZURE_LAUNCHPAD_SUBSCRIPTION_ID must be configured."
+          sub="${{ secrets.AZURE_MANAGEMENT_SUBSCRIPTION_ID }}"
+          [ -z "$sub" ] && sub="${{ secrets.AZURE_LAUNCHPAD_SUBSCRIPTION_ID }}"
+          if [ -z "$sub" ]; then
+            echo "ERROR: AZURE_MANAGEMENT_SUBSCRIPTION_ID or AZURE_LAUNCHPAD_SUBSCRIPTION_ID must be set."
             exit 1
           fi
+          echo "subscription_id=${sub}" >> "${GITHUB_OUTPUT}"
 
-          echo "subscription_id=${subscription_id}" >> "${GITHUB_OUTPUT}"
-
-      - name: 'Azure Login'
+      - name: Azure Login (OIDC)
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ steps.subscription.outputs.subscription_id }}
 
-      - name: Checkout Configuration
-        uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.ref }}
-
-      - name: checkout base terraform landingzone code
+      - name: Checkout landingzones code
         shell: bash
         run: |
           rm -rf ./landingzones
-          git clone --branch ${{ inputs.terraform_code_ref }} --single-branch ${{ inputs.terraform_code_repository }} ./landingzones
-      
-      - id: generate-rover-command
-        if: inputs.terraform_action == 'plan_apply'
+          git clone --branch "${{ inputs.terraform_code_ref }}" \
+            --single-branch \
+            "${{ inputs.terraform_code_repository }}" \
+            ./landingzones
+
+      - name: Pull rover image
+        shell: bash
+        run: docker pull "${{ inputs.rover_image }}"
+
+      - name: Prepare Azure config and log folder
         shell: bash
         run: |
-          auth_mode_input=$(echo "${{ inputs.auth_mode }}" | tr '[:upper:]' '[:lower:]' | xargs)
-          auth_mode_var=$(echo "${{ vars.CAF_AUTH_MODE }}" | tr '[:upper:]' '[:lower:]' | xargs)
-          tfstate_subscription_id="${{ steps.subscription.outputs.subscription_id }}"
+          mkdir -p /tmp/azure-config logs
+          cp -R "${HOME}/.azure/." /tmp/azure-config/
+          chmod -R a+rwX /tmp/azure-config
 
-          auth_mode="${auth_mode_input}"
-          if [ -z "${auth_mode}" ]; then
-            auth_mode="${auth_mode_var}"
-          fi
-          if [ -z "${auth_mode}" ]; then
-            auth_mode="legacy_secret"
-          fi
-
-          if [ "${auth_mode}" != "legacy_secret" ] && [ "${auth_mode}" != "oidc" ] && [ "${auth_mode}" != "hybrid" ]; then
-            echo "Invalid auth_mode '${auth_mode}'. Allowed values: legacy_secret, oidc, hybrid."
-            exit 1
-          fi
-
-          if [ "${auth_mode}" = "oidc" ]; then
-            echo "auth_mode=oidc -> skipping SP impersonation from Key Vault."
-            echo "ARM_USE_OIDC=true" >> "${GITHUB_ENV}"
-          else
-            echo "Retrieving keyvault for credentials (auth_mode=${auth_mode})"
-            # Get the keyvault with the credentials
-            cred_vault_name=$(az keyvault list --query "[?(tags.caf_identity_aad_key=='${{inputs.caf_identity_aad_key}}' && tags.caf_environment=='${{inputs.environment}}')].{name:name}[0]" -o tsv)
-            if [ -z "${cred_vault_name}" ]; then
-              echo "Cannot retrieve credentials from Key Vault."
-              if [ "${auth_mode}" = "legacy_secret" ]; then
-                echo "Continuing without impersonation. Ensure RBAC and bootstrap prerequisites are in place."
-              else
-                echo "auth_mode=hybrid -> continuing without impersonation and relying on current session/OIDC."
-                echo "ARM_USE_OIDC=true" >> "${GITHUB_ENV}"
-              fi
-            else
-              impresonate=("--impersonate-sp-from-keyvault-url https://${cred_vault_name}.vault.azure.net/ ")
-            fi
-          fi
-
-          set +e
-
-          rover=("/tf/rover/rover.sh ")
-          action_plan=("-a plan ${{inputs.terraform_action_plan }} ")
-          action_apply=("-a apply ${{inputs.terraform_action_apply }} ")
-          landingzone_code_path=("-lz $(readlink -f ${{inputs.landingzone_code_path}}) ")
-          landingzone_configuration_path=("-var-folder $(readlink -f ${{inputs.landingzone_configuration_path}}) ")
-          tfstate_subscription_id_arg=("-tfstate_subscription_id ${tfstate_subscription_id} ")
-          target_subscription=("-target_subscription ${{secrets.AZURE_TARGET_SUBSCRIPTION_ID}} ")
-          tfstate=("-tfstate ${{inputs.tfstate}} ")
-          environment=("-env ${{inputs.environment}} ")
-          level=("-level ${{inputs.level}} ")
-          output_file=$(readlink -f ./${{inputs.tfstate}}.output)
-          output=("--output ${output_file} ")
-          
-          if [ "${{inputs.launchpad}}" = "true" ]; then
-            launchpad=("-launchpad ")
-          fi
-          if [ ! -z "${{inputs.plan_path}}" ]; then
-            plan_path=("-p ${{inputs.plan_path}} ")
-          fi
-
-          command_plan="${rover[@]}${impresonate[@]}${landingzone_code_path[@]}${landingzone_configuration_path[@]}${tfstate_subscription_id_arg[@]}${target_subscription[@]}${tfstate[@]}${environment[@]}${level[@]}${launchpad[@]}${plan_path[@]}${output[@]}${action_plan[@]}${{inputs.terraform_action_plan}}"
-          command_apply="${rover[@]}${impresonate[@]}${landingzone_code_path[@]}${landingzone_configuration_path[@]}${tfstate_subscription_id_arg[@]}${target_subscription[@]}${tfstate[@]}${environment[@]}${level[@]}${launchpad[@]}"
-          
-          echo "::set-output name=rover-command-plan::$(echo ${command_plan})"
-          echo "::set-output name=rover-command-apply::$(echo ${command_apply})"
-          echo "::set-output name=output_file::$(echo ${output_file})"
-
-      - id: plan
-        name: Execute terraform plan
+      - name: Run rover ${{ inputs.terraform_action }}
         shell: bash
+        env:
+          ARM_USE_OIDC: "true"
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_TARGET_SUBSCRIPTION_ID }}
         run: |
-          set +e
+          set -euo pipefail
 
-          echo "${{ steps.generate-rover-command.outputs.rover-command-plan }}"
-          eval ${{ steps.generate-rover-command.outputs.rover-command-plan }} 2>&1 | tee outputfile
+          launchpad_flag=""
+          [ "${{ inputs.launchpad }}" = "true" ] && launchpad_flag="-launchpad"
 
-          plan=$(cat outputfile | grep ' -plan:  ')
-          plan_file=${plan//' -plan:  '/}
-          echo "plan file: '${plan_file}'"
+          plan_flag=""
+          [ -n "${{ inputs.plan_path }}" ] && plan_flag="-p ${{ inputs.plan_path }}"
 
-          apply=false
+          tfstate_sub="${{ steps.subscription.outputs.subscription_id }}"
+          target_sub="${{ secrets.AZURE_TARGET_SUBSCRIPTION_ID }}"
+          action="${{ inputs.terraform_action }}"
 
-          if [ "${{ inputs.terraform_action }}" = 'plan_apply' ]; then
-            echo "condition 0f"
-            verify=false
-          else
-            echo "condition 0t"
-            verify=true
-          fi
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}:/work" \
+            -v "/tmp/azure-config:/home/vscode/.azure" \
+            -e AZURE_CONFIG_DIR=/home/vscode/.azure \
+            -e ARM_USE_OIDC=true \
+            -e ARM_CLIENT_ID="${ARM_CLIENT_ID}" \
+            -e ARM_TENANT_ID="${ARM_TENANT_ID}" \
+            -e ARM_SUBSCRIPTION_ID="${ARM_SUBSCRIPTION_ID}" \
+            -e ROVER_RUNNER=true \
+            -w /work \
+            "${{ inputs.rover_image }}" \
+            bash -lc "
+              set -euo pipefail
+              git config --global --add safe.directory /work/landingzones 2>/dev/null || true
+              /tf/rover/rover.sh \
+                -lz /work/${{ inputs.landingzone_code_path }} \
+                -var-folder /work/${{ inputs.landingzone_configuration_path }} \
+                -tfstate_subscription_id ${tfstate_sub} \
+                -target_subscription ${target_sub} \
+                -tfstate ${{ inputs.tfstate }} \
+                -env ${{ inputs.environment }} \
+                -level ${{ inputs.level }} \
+                ${launchpad_flag} \
+                ${plan_flag} \
+                -a ${action} \
+                ${{ inputs.terraform_action_apply }} \
+                2>&1 | tee /work/logs/${{ inputs.tfstate }}.log
+            "
 
-          if [ "$(cat outputfile | grep -o 'No changes')" != 'No changes' ]; then
-            if [ "$(cat outputfile | grep -o '0 to destroy')" != '0 to destroy' ]; then
-              echo "condition 1"
-              apply=true
-              verify=true
-            fi
-            if [ "$(cat outputfile | grep -o '0 to change')" != '0 to change' ]; then
-              echo "condition 2"
-              apply=true
-            fi
-            if [ "$(cat outputfile | grep -o '0 to add')" != '0 to add' ]; then
-              echo "condition 3"
-              apply=true
-            fi
-            if [ "$(cat outputfile | grep -o 'so no changes are needed')" = 'so no changes are needed' ]; then
-              echo "condition 4"
-              apply=false
-              verify=false
-            fi
-            if [ "$(cat outputfile | grep -o 'Error on or near line')" = 'Error on or near line' ]; then
-              echo "condition 5"
-              apply=false
-              verify=false
-              set -e
-              exit 1
-            fi
-          fi
-
-          echo "apply: ${apply}"
-          echo "verify: ${verify}"
-
-          echo "::set-output name=apply::$(echo ${apply})"
-          echo "::set-output name=verify::$(echo ${verify})"
-          echo "::set-output name=plan_file::${plan_file}"
-
-      - id: apply
-        if: (inputs.terraform_action == 'plan_apply') && (steps.plan.outputs.apply == 'true')
-        name: Execute terraform apply
-        shell: bash
-        run: |
-
-          plan_path=("-p ${{ steps.plan.outputs.plan_file }} ")
-          action=("-a apply ")
-          command_apply="${{ steps.generate-rover-command.outputs.rover-command-apply }} ${plan_path[@]}${action[@]}${{inputs.terraform_action_apply}}"
-          echo ${command_apply}
-          eval ${command_apply}
-
-      - name: Cleanup
+      - name: Upload logs
         if: always()
-        run: |
-          az account clear
-          echo "Azure session closed."
-          rm -rf outputfile
-          rm -rf "$(readlink -f ${{inputs.tfstate}}.output)"
-          rm -rf ${{inputs.tfstate}}
-          rm -rf ${{inputs.plan_path}}
-
-{% endraw %}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rover-logs-${{ inputs.tfstate }}
+          path: logs/
+          retention-days: 7
+          if-no-files-found: ignore
