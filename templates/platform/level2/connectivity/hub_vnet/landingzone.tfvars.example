@@ -1,0 +1,12 @@
+landingzone = {
+  backend_type        = "azurerm"
+  global_settings_key = "platform"
+  level               = "level2"
+  key                 = "connectivity_hub_vnet"
+  tfstates = {
+    platform = {
+      level   = "lower"
+      tfstate = "caf_foundations.tfstate"
+    }
+  }
+}

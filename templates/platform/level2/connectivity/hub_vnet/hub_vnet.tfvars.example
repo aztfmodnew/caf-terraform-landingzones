@@ -1,0 +1,62 @@
+# Classic Hub VNet (Level 2) with optional subnets for Firewall, Gateway, Bastion, and Private DNS Resolver.
+# Comment out or remove subnets for optional capabilities you choose to disable.
+
+resource_groups = {
+  hub_connectivity = {
+    name   = "connectivity-hub"
+    region = "region1"
+  }
+}
+
+vnets = {
+  hub_region1 = {
+    resource_group_key = "hub_connectivity"
+    region             = "region1"
+    vnet = {
+      name          = "hub-region1"
+      address_space = ["10.0.0.0/22"]
+    }
+    specialsubnets = {
+      # Required when enable_azure_firewall = true
+      AzureFirewallSubnet = {
+        name = "AzureFirewallSubnet"
+        cidr = ["10.0.0.0/26"]
+      }
+      # Required when enable_express_route = true or enable_vpn_gateway = true
+      GatewaySubnet = {
+        name = "GatewaySubnet"
+        cidr = ["10.0.0.64/27"]
+      }
+      # Required when enable_bastion = true
+      AzureBastionSubnet = {
+        name = "AzureBastionSubnet"
+        cidr = ["10.0.0.128/26"]
+      }
+    }
+    subnets = {
+      # Optional: required when enable_private_dns_resolver = true
+      dns_inbound = {
+        name = "snet-dns-inbound"
+        cidr = ["10.0.1.0/28"]
+        delegation = {
+          name               = "dnsResolvers"
+          service_delegation = "Microsoft.Network/dnsResolvers"
+          actions            = ["Microsoft.Network/virtualNetworks/subnets/join/action"]
+        }
+      }
+      dns_outbound = {
+        name = "snet-dns-outbound"
+        cidr = ["10.0.1.16/28"]
+        delegation = {
+          name               = "dnsResolvers"
+          service_delegation = "Microsoft.Network/dnsResolvers"
+          actions            = ["Microsoft.Network/virtualNetworks/subnets/join/action"]
+        }
+      }
+    }
+  }
+}
+
+network_security_group_definition = {
+  empty_nsg = {}
+}
