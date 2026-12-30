@@ -83,3 +83,22 @@ jobs:
         run: |
           terraform init -backend=false -input=false
           terraform validate
+
+  terraform-test:
+    name: Terraform test (caf_solution mock_provider)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Run offline terraform test (command = plan with mock_provider)
+        working-directory: caf_solution
+        run: |
+          terraform init -backend=false -input=false
+          terraform test -no-color

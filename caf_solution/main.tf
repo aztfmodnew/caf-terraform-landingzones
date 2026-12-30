@@ -22,6 +22,9 @@ terraform {
       source  = "aztfmodnew/azurecaf"
       version = ">= 3.1.0"
     }
+    azapi = {
+      source = "azure/azapi"
+    }
   }
   required_version = ">= 1.8.0"
 }
