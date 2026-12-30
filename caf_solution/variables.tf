@@ -300,4 +300,3 @@ variable "powerbi_embedded" {
   description = "Power BI Embedded configuration objects"
   default     = {}
 }
-}
