@@ -79,7 +79,7 @@ module "solution" {
   webapp                                = local.webapp
   app_config                            = var.app_config
   cdn                                   = local.cdn
-  integration                           = local.integration
+  # integration                           = local.integration # Enable once aztfmodnew/caf/azurerm > 5.0.1 is published
   monitoring                            = var.monitoring
   pim                                   = var.pim
   sentinel_watchlists                   = var.sentinel_watchlists
