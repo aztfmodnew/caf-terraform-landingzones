@@ -135,6 +135,16 @@ Rather than maintaining separate codebases per topology, `caf-terraform-landingz
 - Minimal Level 4 Workload starter: [`templates/workloads/level4_starter/README.md`](../../templates/workloads/level4_starter/README.md)
 - Reusable OIDC workflows: [`templates/pipelines/.github/workflows/`](../../templates/pipelines/.github/workflows/)
 
+### Validating generated `.tfvars` (3-tier strategy)
+
+1. **Tier 1 — Syntax & formatting (offline CI)**: `pre-commit` (`terraform_fmt`, YAML syntax, EOF/whitespace).
+2. **Tier 2 — CAF variable schema & contract check (offline CI, no Azure credentials)**: [`scripts/validate_tfvars.py`](../../scripts/validate_tfvars.py) runs in both `caf-terraform-landingzones` (`.github/workflows/validate-templates.yml`) and `platform-starter` (`.github/workflows/validate.yml`), checking:
+   - Zero unrendered Jinja2 tokens (`{{`, `{%`).
+   - Balanced HCL braces/brackets.
+   - Every top-level variable assigned in `*.tfvars` exists in `caf_solution/*.tf` or `caf_launchpad/*.tf` (catches typos and deprecated variables immediately).
+   - Valid `landingzone.tfvars` contract (`level`, `key`, `backend_type`, and lower-level `tfstates` for `level3`/`level4`).
+3. **Tier 3 — Live Azure plan (PR / deployment CI)**: `rover -a plan` validates attribute-level schemas against the `azurerm`/`azapi`/`azurecaf` providers and real remote states.
+
 ---
 
 ## 7. Escape Hatch: Custom Terraform or AVM in Level 4 *(Not Recommended by Default)*
