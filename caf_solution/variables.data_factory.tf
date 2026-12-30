@@ -56,3 +56,59 @@ variable "data_factory_integration_runtime_azure_ssis" {
 variable "data_factory_integration_runtime_self_hosted" {
   default = {}
 }
+
+variable "data_factory_dataset_azure_blob" {
+  default = {}
+}
+
+variable "data_factory_dataset_cosmosdb_sqlapi" {
+  default = {}
+}
+
+variable "data_factory_dataset_delimited_text" {
+  default = {}
+}
+
+variable "data_factory_dataset_http" {
+  default = {}
+}
+
+variable "data_factory_dataset_json" {
+  default = {}
+}
+
+variable "data_factory_dataset_mysql" {
+  default = {}
+}
+
+variable "data_factory_dataset_postgresql" {
+  default = {}
+}
+
+variable "data_factory_dataset_sql_server_table" {
+  default = {}
+}
+
+variable "data_factory_linked_service_azure_blob_storage" {
+  default = {}
+}
+
+variable "data_factory_linked_service_cosmosdb" {
+  default = {}
+}
+
+variable "data_factory_linked_service_web" {
+  default = {}
+}
+
+variable "data_factory_linked_service_mysql" {
+  default = {}
+}
+
+variable "data_factory_linked_service_postgresql" {
+  default = {}
+}
+
+variable "data_factory_linked_service_sql_server" {
+  default = {}
+}

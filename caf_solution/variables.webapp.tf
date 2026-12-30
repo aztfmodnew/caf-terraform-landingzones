@@ -51,3 +51,23 @@ variable "windows_function_apps" {
 variable "windows_web_apps" {
   default = {}
 }
+
+variable "azurerm_application_insights_analytics_item" {
+  default = {}
+}
+
+variable "azurerm_application_insights_api_key" {
+  default = {}
+}
+
+variable "azurerm_application_insights_smart_detection_rule" {
+  default = {}
+}
+
+variable "azurerm_application_insights_workbook" {
+  default = {}
+}
+
+variable "azurerm_application_insights_workbook_template" {
+  default = {}
+}

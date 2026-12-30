@@ -128,3 +128,7 @@ variable "kusto_eventhub_data_connections" {
 variable "kusto_iothub_data_connections" {
   default = {}
 }
+
+variable "databricks_access_connectors" {
+  default = {}
+}

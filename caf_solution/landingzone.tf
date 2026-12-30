@@ -77,6 +77,12 @@ module "solution" {
   user_type                             = var.user_type
   var_folder_path                       = var.var_folder_path
   webapp                                = local.webapp
+  app_config                            = var.app_config
+  cdn                                   = local.cdn
+  integration                           = local.integration
+  monitoring                            = var.monitoring
+  pim                                   = var.pim
+  sentinel_watchlists                   = var.sentinel_watchlists
   maps                                  = local.maps
 
   diagnostics = {

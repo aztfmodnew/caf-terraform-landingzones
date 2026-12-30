@@ -46,6 +46,7 @@ locals {
         kusto_eventhub_data_connections        = var.kusto_eventhub_data_connections
         kusto_iothub_data_connections          = var.kusto_iothub_data_connections
       }
+      databricks_access_connectors = var.databricks_access_connectors
     }
   )
 }

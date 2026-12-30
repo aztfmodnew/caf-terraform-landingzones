@@ -7,6 +7,7 @@ locals {
       storage_account_file_shares = var.storage_account_file_shares
       storage_account_queues      = var.storage_account_queues
       storage_containers          = var.storage_containers
+      storage_account_static_websites = var.storage_account_static_websites
     }
   )
 }

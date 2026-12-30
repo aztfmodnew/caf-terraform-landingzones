@@ -16,6 +16,11 @@ locals {
       static_sites                                   = var.static_sites
       windows_function_apps                          = var.windows_function_apps
       windows_web_apps                               = var.windows_web_apps
+      azurerm_application_insights_analytics_item = var.azurerm_application_insights_analytics_item
+      azurerm_application_insights_api_key = var.azurerm_application_insights_api_key
+      azurerm_application_insights_smart_detection_rule = var.azurerm_application_insights_smart_detection_rule
+      azurerm_application_insights_workbook = var.azurerm_application_insights_workbook
+      azurerm_application_insights_workbook_template = var.azurerm_application_insights_workbook_template
     }
   )
 }
