@@ -1,21 +1,24 @@
-name: Validate Templates and Blueprints
+name: Validate Templates, Blueprints & Root Modules
 
 on:
   pull_request:
     paths:
       - "templates/**"
-      - "scripts/validate_tfvars.py"
-      - "caf_solution/variable*.tf"
-      - "caf_launchpad/variable*.tf"
+      - "scripts/validate_*.py"
+      - "caf_solution/**"
+      - "caf_launchpad/**"
+      - ".github/workflows/validate-templates.yml"
   push:
     branches:
       - main
     paths:
       - "templates/**"
-      - "scripts/validate_tfvars.py"
+      - "scripts/validate_*.py"
+      - "caf_solution/**"
+      - "caf_launchpad/**"
 
 jobs:
-  validate:
+  validate-tfvars:
     name: Validate .tfvars schemas & formatting
     runs-on: ubuntu-latest
 
@@ -33,3 +36,50 @@ jobs:
 
       - name: Validate .tfvars against caf_solution & caf_launchpad schemas
         run: python3 scripts/validate_tfvars.py --landingzones-root . templates/workloads
+
+  validate-jinja-ansible:
+    name: Validate Jinja2 templates & Ansible syntax
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validation dependencies
+        run: pip install --quiet jinja2 pyyaml ansible-core
+
+      - name: Validate Jinja2 templates & Hub-and-Spoke platform_features matrix
+        run: python3 scripts/validate_templates_jinja.py
+
+      - name: Ansible syntax check on ignite playbook
+        run: ansible-playbook --syntax-check templates/ansible/ansible.yaml
+
+  terraform-validate:
+    name: Terraform validate (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - caf_launchpad
+          - caf_solution
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Terraform init (backend=false) & validate
+        working-directory: ${{ matrix.module }}
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
