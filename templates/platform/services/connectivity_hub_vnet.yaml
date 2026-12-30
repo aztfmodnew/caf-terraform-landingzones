@@ -1,0 +1,79 @@
+hub_vnet_{{env}}:
+  gitops:
+    caf_landingzone_branch: {{topology.caf_landingzone_branch}}
+
+  relative_destination_folder: level2/connectivity/hub_vnet
+
+  tfstate:
+    lz_key_name: connectivity_hub_vnet_{{env}}
+    tfstate: connectivity_hub_vnet_{{env}}.tfstate
+    level: level2
+    config_file: hub_vnet.yaml
+    identity_aad_key: cred_connectivity
+    # Do not rename the tfstate_key_name
+    tfstate_key_name: hub_vnet
+
+  deployments:
+    landingzone:
+      global_settings_key:
+        platform:
+          management:
+      remote_tfstates:
+        platform:
+          management:
+
+  resources:
+    connectivity:
+      resource_groups:
+        hub_connectivity:
+          name: connectivity-hub
+          region_key: region1
+
+      vnets:
+        hub_region1:
+          resource_group_key: hub_connectivity
+          region_key: region1
+          vnet:
+            name: hub-region1
+            address_space:
+              - 10.0.0.0/22
+          specialsubnets:
+{% if topology.platform_features.enable_azure_firewall | default(true) %}
+            AzureFirewallSubnet:
+              name: AzureFirewallSubnet
+              cidr:
+                - 10.0.0.0/26
+{% endif %}
+{% if (topology.platform_features.enable_express_route | default(false)) or (topology.platform_features.enable_vpn_gateway | default(false)) %}
+            GatewaySubnet:
+              name: GatewaySubnet
+              cidr:
+                - 10.0.0.64/27
+{% endif %}
+{% if topology.platform_features.enable_bastion | default(false) %}
+            AzureBastionSubnet:
+              name: AzureBastionSubnet
+              cidr:
+                - 10.0.0.128/26
+{% endif %}
+          subnets:
+{% if topology.platform_features.enable_private_dns_resolver | default(false) %}
+            dns_inbound:
+              name: snet-dns-inbound
+              cidr:
+                - 10.0.1.0/28
+              delegation:
+                name: dnsResolvers
+                service_delegation: Microsoft.Network/dnsResolvers
+                actions:
+                  - Microsoft.Network/virtualNetworks/subnets/join/action
+            dns_outbound:
+              name: snet-dns-outbound
+              cidr:
+                - 10.0.1.16/28
+              delegation:
+                name: dnsResolvers
+                service_delegation: Microsoft.Network/dnsResolvers
+                actions:
+                  - Microsoft.Network/virtualNetworks/subnets/join/action
+{% endif %}

@@ -33,6 +33,21 @@ variable "azurerm_application_insights_standard_web_test" {
 variable "function_apps" {
   default = {}
 }
+variable "linux_function_apps" {
+  default = {}
+}
+variable "linux_web_apps" {
+  default = {}
+}
+variable "service_plans" {
+  default = {}
+}
 variable "static_sites" {
+  default = {}
+}
+variable "windows_function_apps" {
+  default = {}
+}
+variable "windows_web_apps" {
   default = {}
 }
