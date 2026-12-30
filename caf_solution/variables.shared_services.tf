@@ -84,3 +84,15 @@ variable "monitor_autoscale_settings" {
 variable "monitor_private_link_scope" {
   default = {}
 }
+
+variable "automation_powershell72_module" {
+  default = {}
+}
+
+variable "management_locks" {
+  default = {}
+}
+
+variable "monitor_private_link_scopes" {
+  default = {}
+}

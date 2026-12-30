@@ -241,3 +241,63 @@ variable "relay_hybrid_connection" {
 variable "relay_namespace" {
   default = {}
 }
+
+variable "network_managers" {
+  default = {}
+}
+
+variable "network_manager_admin_rules" {
+  default = {}
+}
+
+variable "network_manager_admin_rule_collections" {
+  default = {}
+}
+
+variable "network_manager_connectivity_configurations" {
+  default = {}
+}
+
+variable "network_manager_deployments" {
+  default = {}
+}
+
+variable "network_manager_management_group_connections" {
+  default = {}
+}
+
+variable "network_manager_network_groups" {
+  default = {}
+}
+
+variable "network_manager_scope_connections" {
+  default = {}
+}
+
+variable "network_manager_security_admin_configurations" {
+  default = {}
+}
+
+variable "network_manager_static_members" {
+  default = {}
+}
+
+variable "network_manager_subscription_connections" {
+  default = {}
+}
+
+variable "network_security_perimeters" {
+  default = {}
+}
+
+variable "route_servers" {
+  default = {}
+}
+
+variable "subnet_service_endpoint_storage_policies" {
+  default = {}
+}
+
+variable "vpn_gateway_nat_rules" {
+  default = {}
+}

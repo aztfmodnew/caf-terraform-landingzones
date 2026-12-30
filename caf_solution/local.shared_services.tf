@@ -21,6 +21,9 @@ locals {
       packer_service_principal                  = var.packer_service_principal
       recovery_vaults                           = var.recovery_vaults
       shared_image_galleries                    = var.shared_image_galleries
+      automation_powershell72_module = var.automation_powershell72_module
+      management_locks = var.management_locks
+      monitor_private_link_scopes = var.monitor_private_link_scopes
     }
   )
 }

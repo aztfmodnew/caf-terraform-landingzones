@@ -1,0 +1,3 @@
+variable "pim" {
+  default = {}
+}

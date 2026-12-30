@@ -31,3 +31,11 @@ variable "web_pubsub_hubs" {
 variable "web_pubsubs" {
   default = {}
 }
+
+variable "eventgrid_system_topic" {
+  default = {}
+}
+
+variable "eventgrid_system_event_subscription" {
+  default = {}
+}

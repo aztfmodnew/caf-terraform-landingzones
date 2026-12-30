@@ -20,3 +20,7 @@ variable "storage_account_queues" {
 variable "storage_containers" {
   default = {}
 }
+
+variable "storage_account_static_websites" {
+  default = {}
+}

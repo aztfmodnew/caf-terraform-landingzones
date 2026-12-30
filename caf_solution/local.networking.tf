@@ -79,6 +79,21 @@ locals {
       vnets                                              = var.vnets
       vpn_gateway_connections                            = var.vpn_gateway_connections
       vpn_sites                                          = var.vpn_sites
+      network_managers = var.network_managers
+      network_manager_admin_rules = var.network_manager_admin_rules
+      network_manager_admin_rule_collections = var.network_manager_admin_rule_collections
+      network_manager_connectivity_configurations = var.network_manager_connectivity_configurations
+      network_manager_deployments = var.network_manager_deployments
+      network_manager_management_group_connections = var.network_manager_management_group_connections
+      network_manager_network_groups = var.network_manager_network_groups
+      network_manager_scope_connections = var.network_manager_scope_connections
+      network_manager_security_admin_configurations = var.network_manager_security_admin_configurations
+      network_manager_static_members = var.network_manager_static_members
+      network_manager_subscription_connections = var.network_manager_subscription_connections
+      network_security_perimeters = var.network_security_perimeters
+      route_servers = var.route_servers
+      subnet_service_endpoint_storage_policies = var.subnet_service_endpoint_storage_policies
+      vpn_gateway_nat_rules = var.vpn_gateway_nat_rules
     }
   )
 }

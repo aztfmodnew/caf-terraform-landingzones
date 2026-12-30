@@ -24,6 +24,7 @@ locals {
       sentinel_dc_threat_intelligence     = var.sentinel_dc_threat_intelligence
       sentinel_watchlist_items            = var.sentinel_watchlist_items
       sentinel_watchlists                 = var.sentinel_watchlists
+      sentinel = var.sentinel
     }
   )
 }

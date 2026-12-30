@@ -12,6 +12,8 @@ locals {
       signalr_services             = var.signalr_services
       web_pubsub_hubs              = var.web_pubsub_hubs
       web_pubsubs                  = var.web_pubsubs
+      eventgrid_system_topic = var.eventgrid_system_topic
+      eventgrid_system_event_subscription = var.eventgrid_system_event_subscription
     }
   )
 }
