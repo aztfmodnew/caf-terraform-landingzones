@@ -108,3 +108,53 @@ Start in **Monorepo** mode using `caf-terraform-landingzones-platform-starter` (
 - Data & AI ASVM reference (`orion`): [`templates/asvm/orion/readme.md`](../../templates/asvm/orion/readme.md)
 - Level 4 Workload starter: [`templates/workloads/level4_starter/README.md`](../../templates/workloads/level4_starter/README.md)
 - Reusable OIDC workflows: [`templates/pipelines/.github/workflows/`](../../templates/pipelines/.github/workflows/)
+
+---
+
+## 6. Escape Hatch: Custom Terraform or AVM in Level 4 *(Not Recommended by Default)*
+
+> [!WARNING]
+> **The recommended default for `level4` is always `caf_solution` + `.tfvars`.**
+> Using `caf_solution` guarantees consistent CAF naming (`azurecaf`), diagnostic settings, tagging, and governance across every workload. Only use the escape hatch below when:
+> 1. A newly released or preview Azure resource is not yet available in `terraform-azurerm-caf` / `terraform-provider-azurecaf` and you cannot wait to add it upstream.
+> 2. An application team already owns standalone Terraform or Azure Verified Modules (AVM) code and needs to deploy on top of a CAF `level3` landing zone.
+
+### How it works with Rover
+
+Rover does **not** require `-lz` to point to `caf_solution`. Any folder containing `.tf` files with `backend "azurerm" {}` can be executed by Rover at `level4`. When invoked with `-level level4 -env <caf_environment>`, Rover automatically:
+1. Configures the `level4` remote backend in the launchpad storage account.
+2. Injects the `level3` storage coordinates as standard Terraform variables (`TF_VAR_lower_storage_account_name`, `TF_VAR_lower_resource_group_name`, `TF_VAR_lower_container_name`, `TF_VAR_tfstate_subscription_id`).
+
+```hcl
+terraform {
+  backend "azurerm" {}
+}
+
+# Automatically injected by Rover for level4 -> level3 state chaining
+variable "lower_storage_account_name" {}
+variable "lower_resource_group_name" {}
+variable "lower_container_name" {}
+variable "tfstate_subscription_id" {}
+
+data "terraform_remote_state" "level3" {
+  backend = "azurerm"
+  config = {
+    subscription_id      = var.tfstate_subscription_id
+    resource_group_name  = var.lower_resource_group_name
+    storage_account_name = var.lower_storage_account_name
+    container_name       = var.lower_container_name
+    key                  = "<lz_name>_level3.tfstate"
+  }
+}
+
+# Consume VNet/subnets/Key Vault created by CAF in level3, then deploy azapi/AVM/custom HCL
+```
+
+Run it with the same Rover CLI or reusable `rover.yaml` workflow, pointing `-lz` / `landingzone_code_path` to your custom `level4` folder instead of `landingzones/caf_solution`:
+
+```bash
+rover -lz /tf/caf/workloads/level4/<custom_app> \
+  -var-folder /tf/caf/workloads/level4/<custom_app>/env/prod \
+  -tfstate <custom_app>_level4.tfstate \
+  -level level4 -env <caf_environment> -a plan
+```
