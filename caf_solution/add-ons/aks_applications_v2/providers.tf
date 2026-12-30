@@ -62,14 +62,14 @@ data "azurerm_kubernetes_cluster" "kubeconfig" {
 }
 
 data "azurerm_key_vault_secret" "client_secret" {
-  key_vault_id = try(var.keyvaults.keyvaylt_id, local.remote.keyvaults[var.keyvaults.lz_key][var.keyvaults.key].id)
+  key_vault_id = try(var.keyvaults.keyvault_id, local.remote.keyvaults[var.keyvaults.lz_key][var.keyvaults.key].id)
   name         = try(var.keyvaults.client_secret_name, "${local.kubelogin_cred.secret_prefix}-client-secret")
 }
 data "azurerm_key_vault_secret" "tenant_id" {
-  key_vault_id = try(var.keyvaults.keyvaylt_id, local.remote.keyvaults[var.keyvaults.lz_key][var.keyvaults.key].id)
+  key_vault_id = try(var.keyvaults.keyvault_id, local.remote.keyvaults[var.keyvaults.lz_key][var.keyvaults.key].id)
   name         = try(var.keyvaults.tenant_id, "${local.kubelogin_cred.secret_prefix}-tenant-id")
 }
 data "azurerm_key_vault_secret" "client_id" {
-  key_vault_id = try(var.keyvaults.keyvaylt_id, local.remote.keyvaults[var.keyvaults.lz_key][var.keyvaults.key].id)
+  key_vault_id = try(var.keyvaults.keyvault_id, local.remote.keyvaults[var.keyvaults.lz_key][var.keyvaults.key].id)
   name         = try(var.keyvaults.client_id, "${local.kubelogin_cred.secret_prefix}-client-id")
 }

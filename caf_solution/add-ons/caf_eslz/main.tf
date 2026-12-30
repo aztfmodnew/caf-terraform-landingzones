@@ -2,11 +2,13 @@
 terraform {
   required_providers {
     azurerm = {
-      source  = "hashicorp/azurerm"
+      source = "hashicorp/azurerm"
+      # Pinned to ~> 3.108 by upstream Azure/caf-enterprise-scale/azurerm v6.3.1.
+      # Upgrading to azurerm 4.x/5.x requires migrating to Azure/avm-ptn-alz/azurerm.
       version = "~> 3.108"
     }
   }
-  required_version = ">= 1.3.5"
+  required_version = ">= 1.8.0"
 }
 
 provider "azurerm" {
