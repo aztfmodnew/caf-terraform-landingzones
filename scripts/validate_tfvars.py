@@ -32,28 +32,50 @@ def load_declared_variables(tf_dir: pathlib.Path) -> set[str]:
 
 
 def strip_comments_and_strings(text: str) -> list[tuple[int, str]]:
-    """Return lines with single-line comments stripped and track brace depth."""
+    """Return lines with comments stripped (respecting quoted strings)."""
     result: list[tuple[int, str]] = []
     in_block_comment = False
     for idx, raw_line in enumerate(text.splitlines(), start=1):
-        line = raw_line
-        if in_block_comment:
-            if "*/" in line:
-                line = line.split("*/", 1)[1]
-                in_block_comment = False
-            else:
+        out: list[str] = []
+        in_string = False
+        escaped = False
+        i = 0
+        n = len(raw_line)
+        while i < n:
+            ch = raw_line[i]
+            nxt = raw_line[i + 1] if i + 1 < n else ""
+            if in_block_comment:
+                if ch == "*" and nxt == "/":
+                    in_block_comment = False
+                    i += 2
+                else:
+                    i += 1
                 continue
-        if "/*" in line:
-            before, after = line.split("/*", 1)
-            if "*/" in after:
-                line = before + after.split("*/", 1)[1]
-            else:
-                line = before
+            if in_string:
+                out.append(ch)
+                if escaped:
+                    escaped = False
+                elif ch == "\\":
+                    escaped = True
+                elif ch == '"':
+                    in_string = False
+                i += 1
+                continue
+            if ch == '"':
+                in_string = True
+                out.append(ch)
+                i += 1
+            elif ch == "/" and nxt == "*":
                 in_block_comment = True
-        stripped = line.lstrip()
-        if stripped.startswith("#") or stripped.startswith("//"):
-            continue
-        result.append((idx, line))
+                i += 2
+            elif ch == "#" or (ch == "/" and nxt == "/"):
+                break
+            else:
+                out.append(ch)
+                i += 1
+        line = "".join(out)
+        if line.strip():
+            result.append((idx, line))
     return result
 
 

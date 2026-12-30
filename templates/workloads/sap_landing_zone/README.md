@@ -1,0 +1,22 @@
+# Reference Workload Blueprint — SAP on Azure Landing Zone (HANA + NetApp Files)
+
+This blueprint deploys a **SAP on Azure Landing Zone (`level3` + `level4`)** using `caf_solution` and native `aztfmodnew/caf/azurerm ~> 5.1.0` modules:
+
+- **`level3` (`lz_sap`)**: Spoke VNet with dedicated tiers (`snet-sap-app`, `snet-sap-db`, and `snet-sap-netapp` delegated to `Microsoft.Netapp/volumes`) + Hub VNet peering (`vnet_peerings_v1`).
+- **`level4` (`sap_demo`)**: Azure NetApp Files (`netapp_accounts` with Premium capacity pool and NFSv4.1 volume for SAP HANA `/hana/data` + `/hana/shared`) and Recovery Services Vault (`recovery_vaults`) for SAP HANA backups.
+
+## Deploying with Rover
+
+```bash
+# 1. Level 3 SAP Application Landing Zone
+rover -lz /tf/caf/landingzones/caf_solution \
+  -var-folder /tf/caf/workloads/level3/lz-sap \
+  -tfstate lz_sap_level3.tfstate \
+  -level level3 -env <caf_environment> -a apply
+
+# 2. Level 4 SAP Storage & Backup Workload
+rover -lz /tf/caf/landingzones/caf_solution \
+  -var-folder /tf/caf/workloads/level4/sap-demo \
+  -tfstate sap_demo_level4.tfstate \
+  -level level4 -env <caf_environment> -a apply
+```

@@ -194,3 +194,49 @@ run "webapp_private_level4_plan" {
     error_message = "Expected webapp_kv firewall default_action to be Deny."
   }
 }
+
+run "ai_services_level4_plan" {
+  command = plan
+
+  variables {
+    landingzone = {
+      backend_type = "azurerm"
+      level        = "level4"
+      key          = "ai_demo_level4"
+      tfstates     = {}
+    }
+
+    resource_groups = {
+      ai_demo = {
+        name   = "ai-demo"
+        region = "region1"
+      }
+    }
+
+    ai_services = {
+      ai_demo_account = {
+        name                          = "ai-demo-foundry"
+        sku_name                      = "S0"
+        custom_subdomain_name         = "ai-demo-foundry"
+        local_auth_enabled            = false
+        public_network_access_enabled = false
+        resource_group = {
+          key = "ai_demo"
+        }
+        network_acls = {
+          default_action = "Deny"
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = var.ai_services["ai_demo_account"].local_auth_enabled == false
+    error_message = "Expected ai_demo_account to disable local key authentication."
+  }
+
+  assert {
+    condition     = var.ai_services["ai_demo_account"].public_network_access_enabled == false
+    error_message = "Expected ai_demo_account to disable public network access."
+  }
+}
