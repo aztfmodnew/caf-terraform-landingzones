@@ -9,8 +9,8 @@ This guide explains how the `aztfmodnew` CAF ecosystem works together to deploy 
 | Layer | Repository | Role | Current Aligned Baseline |
 | :--- | :--- | :--- | :--- |
 | Naming Provider | `aztfmodnew/terraform-provider-azurecaf` | Generates & validates Azure CAF resource names | `>= 3.1.0` (latest `v4.1.0`) |
-| Core Terraform Module | `aztfmodnew/terraform-azurerm-caf` | Provisions Azure resources (`aztfmodnew/caf/azurerm`) | `~> 5.0.1` |
-| Landing Zones Engine | `aztfmodnew/caf-terraform-landingzones` | `caf_launchpad`, `caf_solution`, Ansible & ASVM templates | `main` (references `~> 5.0.1`) |
+| Core Terraform Module | `aztfmodnew/terraform-azurerm-caf` | Provisions Azure resources (`aztfmodnew/caf/azurerm`) | `~> 5.1.0` |
+| Landing Zones Engine | `aztfmodnew/caf-terraform-landingzones` | `caf_launchpad`, `caf_solution`, Ansible & ASVM templates | `main` (references `~> 5.1.0`) |
 | Execution Runtime | `aztfmodnew/rover` | Docker container + Terraform/state wrapper CLI | `aztfmodnew/rover:1.14.6-2603.1222`+ |
 | Configuration Starter | `aztfmodnew/caf-terraform-landingzones-platform-starter` | Universal starter template for platform & workloads | `main` |
 
@@ -141,7 +141,7 @@ Rather than maintaining separate codebases per topology, `caf-terraform-landingz
 2. **Tier 2 — Offline E2E schema, Jinja2/Ansible & `terraform validate` (CI, \$0, no Azure credentials)**:
    - [`scripts/validate_tfvars.py`](../../scripts/validate_tfvars.py): checks zero unrendered Jinja2 tokens (`{{`, `{%`), balanced HCL braces/brackets, declared CAF variables against `caf_solution/*.tf` (532 vars) and `caf_launchpad/*.tf` (91 vars), and valid `landingzone.tfvars` level chaining.
    - [`scripts/validate_templates_jinja.py`](../../scripts/validate_templates_jinja.py) + `ansible-playbook --syntax-check`: parses all `.j2` templates and verifies `connectivity_hub_vnet.yaml` renders cleanly across `platform_features` toggle combinations.
-   - `terraform init -backend=false && terraform validate` on both `caf_launchpad` and `caf_solution` against the published `aztfmodnew/caf/azurerm` `~> 5.0.1` module.
+   - `terraform init -backend=false && terraform validate` on both `caf_launchpad` and `caf_solution` against the published `aztfmodnew/caf/azurerm` `~> 5.1.0` module.
 3. **Tier 3 — Live Azure plan (PR / deployment CI)**: `rover -a plan` validates attribute-level schemas against the `azurerm`/`azapi`/`azurecaf` providers and real remote states.
 
 ---

@@ -1,6 +1,6 @@
 module "solution" {
   source  = "aztfmodnew/caf/azurerm"
-  version = "~> 5.0.1"
+  version = "~> 5.1.0"
   # source = "/tf/caf-module"
   # source = "git::https://github.com/aztfmodnew/terraform-azurerm-caf.git?ref=main"
 
@@ -79,7 +79,7 @@ module "solution" {
   webapp                                = local.webapp
   app_config                            = var.app_config
   cdn                                   = local.cdn
-  # integration                           = local.integration # Enable once aztfmodnew/caf/azurerm > 5.0.1 is published
+  integration                           = local.integration
   monitoring                            = var.monitoring
   pim                                   = var.pim
   sentinel_watchlists                   = var.sentinel_watchlists
