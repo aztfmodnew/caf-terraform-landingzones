@@ -102,16 +102,42 @@ Start in **Monorepo** mode using `caf-terraform-landingzones-platform-starter` (
 
 ---
 
-## 5. Related Templates
+## 5. Platform Variations & Composable Capabilities
 
+Rather than maintaining separate codebases per topology, `caf-terraform-landingzones` and `caf-terraform-landingzones-platform-starter` support **3 standard platform profiles** combined with **composable optional capabilities**:
+
+| Platform Profile | Subscriptions | Connectivity (`level2`) | ASVM (`level3`/`level4`) | Best for |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Sandbox / Single-Sub Light** | Single (`single_reuse`) | Minimal / none | Optional (off by default) | Labs, PoCs, fast Rover & OIDC validation |
+| **2. Classic Hub-and-Spoke + ASVM** | Multi-subscription | Classic Hub VNet + `vnet_peerings_v1` ([`hub_vnet/`](../../templates/platform/level2/connectivity/hub_vnet/README.md)) | **Enabled** | Mid-to-large enterprises without Virtual WAN |
+| **3. Virtual WAN Enterprise + ASVM** | Multi-subscription | Virtual WAN + Virtual Hubs ([`virtual_wans/`](../../templates/platform/level2/connectivity/virtual_wans/readme.md)) | **Enabled** | Multi-region global scale, branch/SD-WAN transit |
+
+### Composable optional capabilities (across Enterprise profiles)
+
+| Toggle (`platform_features.*`) | When `true` | Common alternative when `false` |
+| :--- | :--- | :--- |
+| `enable_express_route` | ExpressRoute Circuit + Gateway | Cloud-only or VPN Gateway |
+| `enable_vpn_gateway` | Site-to-Site / P2S VPN Gateway | Cloud-only or ExpressRoute |
+| `enable_private_dns_resolver` | Azure DNS Private Resolver (inbound/outbound endpoints) | Azure Firewall DNS Proxy or custom DNS forwarders |
+| `enable_azure_firewall` | Central Azure Firewall + Firewall Policies | Third-party NVA or NSG/UDR-only |
+| `enable_bastion` | Azure Bastion in Hub VNet | Private jumpbox / DevBox / self-hosted runners |
+| `enable_ddos_protection` | Standard DDoS Protection Plan on Hub | Platform basic DDoS protection |
+| `enable_gitops_agents` | Self-hosted Rover runners (`level0/gitops_agents`) | GitHub-hosted runners (during bootstrap/sandbox) |
+
+---
+
+## 6. Related Templates & Reference Blueprints
+
+- Classic Hub-and-Spoke (`level2`): [`templates/platform/level2/connectivity/hub_vnet/README.md`](../../templates/platform/level2/connectivity/hub_vnet/README.md)
 - Generic ASVM (`level3`): [`templates/asvm/generic/README.md`](../../templates/asvm/generic/README.md)
 - Data & AI ASVM reference (`orion`): [`templates/asvm/orion/readme.md`](../../templates/asvm/orion/readme.md)
-- Level 4 Workload starter: [`templates/workloads/level4_starter/README.md`](../../templates/workloads/level4_starter/README.md)
+- **End-to-End Reference Workload (`level3` + `level4`)**: [`templates/workloads/webapp_private/README.md`](../../templates/workloads/webapp_private/README.md) *(Private Linux Web App + Key Vault + Storage)*
+- Minimal Level 4 Workload starter: [`templates/workloads/level4_starter/README.md`](../../templates/workloads/level4_starter/README.md)
 - Reusable OIDC workflows: [`templates/pipelines/.github/workflows/`](../../templates/pipelines/.github/workflows/)
 
 ---
 
-## 6. Escape Hatch: Custom Terraform or AVM in Level 4 *(Not Recommended by Default)*
+## 7. Escape Hatch: Custom Terraform or AVM in Level 4 *(Not Recommended by Default)*
 
 > [!WARNING]
 > **The recommended default for `level4` is always `caf_solution` + `.tfvars`.**
