@@ -1,6 +1,6 @@
 module "dynamic_keyvault_secrets" {
   source  = "aztfmodnew/caf/azurerm//modules/security/dynamic_keyvault_secrets"
-  version = "~> 5.0.1"
+  version = "~> 5.1.0"
   # source = "/tf/caf-module//modules/security/dynamic_keyvault_secrets"
 
   for_each = {

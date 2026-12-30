@@ -1,6 +1,6 @@
 module "solution" {
   source  = "aztfmodnew/caf/azurerm"
-  version = "~> 5.0.1"
+  version = "~> 5.1.0"
   # source = "/tf/caf-module"
   # source = "git::https://github.com/aztfmodnew/terraform-azurerm-caf.git?ref=main"
 
