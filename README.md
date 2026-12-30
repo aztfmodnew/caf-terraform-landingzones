@@ -91,6 +91,7 @@ rover -lz /tf/caf/caf_solution \
 ### Core Concepts
 
 - **[Architecture Overview](Project_Architecture_Blueprint.md)** - Complete architectural blueprint
+- **[Multi-Subscription, ASVM & Workloads (Level 0–4)](documentation/architecture/multi_subscription_asvm_workloads.md)** - Subscription Vending Machine, Monorepo & Multirepo OIDC patterns
 - **[Getting Started](documentation/getting_started/getting_started.md)** - Detailed setup guide
 - **[Delivery](documentation/delivery/delivery_landingzones.md)** - CI/CD integration patterns
 - **[Testing](documentation/test/unit_test.md)** - Testing strategies

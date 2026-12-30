@@ -1,7 +1,7 @@
 module "caf" {
-  # source  = "aztfmodnew/caf/azurerm"
-  # version = "4.49.1"
-  source = "/tf/caf-module"
+  source  = "aztfmodnew/caf/azurerm"
+  version = "~> 5.0.1"
+  # source = "/tf/caf-module"
 
   providers = {
     azurerm.vhub = azurerm.vhub

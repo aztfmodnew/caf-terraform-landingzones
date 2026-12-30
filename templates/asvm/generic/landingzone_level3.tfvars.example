@@ -1,0 +1,24 @@
+# Example Level 3 Application Landing Zone configuration.
+# Consumes platform foundations from level1/level2 via remote tfstates.
+# Replace placeholder names (<lz_name>, <environment>) before applying.
+
+landingzone = {
+  backend_type        = "azurerm"
+  global_settings_key = "asvm"
+  level               = "level3"
+  key                 = "<lz_name>_level3"
+  tfstates = {
+    asvm = {
+      level   = "lower"
+      tfstate = "asvm.tfstate"
+    }
+    connectivity_virtual_hubs_non_prod = {
+      level   = "lower"
+      tfstate = "connectivity_virtual_hubs_non_prod.tfstate"
+    }
+    connectivity_private_dns_non_prod = {
+      level   = "lower"
+      tfstate = "connectivity_private_dns_non_prod.tfstate"
+    }
+  }
+}
