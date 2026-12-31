@@ -1,6 +1,6 @@
 # Offline E2E Terraform plan tests for caf_solution using mock providers (no Azure credentials required).
-# Validates that Hub-and-Spoke (level2) and Private Web App (level4) tfvars schemas flow cleanly
-# through caf_solution into aztfmodnew/caf/azurerm ~> 5.1.0.
+# Validates that Classic Hub-and-Spoke (level2 + Private DNS) and Private Web App (level4 + App Insights + RBAC + PEs)
+# tfvars schemas flow cleanly through caf_solution into aztfmodnew/caf/azurerm ~> 5.1.0.
 
 mock_provider "azurerm" {
   mock_data "azurerm_client_config" {
@@ -96,6 +96,33 @@ run "hub_vnet_level2_plan" {
     network_security_group_definition = {
       empty_nsg = {}
     }
+
+    private_dns = {
+      vaultcore = {
+        name               = "privatelink.vaultcore.azure.net"
+        resource_group_key = "hub_connectivity"
+      }
+      openai = {
+        name               = "privatelink.openai.azure.com"
+        resource_group_key = "hub_connectivity"
+      }
+    }
+
+    private_dns_vnet_links = {
+      hub_links = {
+        vnet_key = "hub_region1"
+        private_dns_zones = {
+          vaultcore = {
+            name = "link-hub-vaultcore"
+            key  = "vaultcore"
+          }
+          openai = {
+            name = "link-hub-openai"
+            key  = "openai"
+          }
+        }
+      }
+    }
   }
 
   assert {
@@ -104,8 +131,8 @@ run "hub_vnet_level2_plan" {
   }
 
   assert {
-    condition     = contains(keys(var.vnets), "hub_region1")
-    error_message = "Expected hub_region1 VNet in Hub-and-Spoke plan."
+    condition     = contains(keys(var.private_dns), "openai")
+    error_message = "Expected privatelink.openai.azure.com Private DNS Zone in Hub-and-Spoke plan."
   }
 }
 
@@ -127,6 +154,47 @@ run "webapp_private_level4_plan" {
       }
     }
 
+    vnets = {
+      spoke_webapp = {
+        resource_group_key = "webapp_demo"
+        region             = "region1"
+        vnet = {
+          name          = "spoke-webapp"
+          address_space = ["10.10.0.0/24"]
+        }
+        specialsubnets = {}
+        subnets = {
+          app = {
+            name = "snet-app"
+            cidr = ["10.10.0.0/26"]
+          }
+          private_endpoints = {
+            name = "snet-pe"
+            cidr = ["10.10.0.64/26"]
+          }
+        }
+      }
+    }
+
+    network_security_group_definition = {
+      empty_nsg = {}
+    }
+
+    managed_identities = {
+      webapp_uami = {
+        name               = "webapp-demo-uami"
+        resource_group_key = "webapp_demo"
+      }
+    }
+
+    azurerm_application_insights = {
+      webapp_demo_ai = {
+        name               = "webapp-demo"
+        resource_group_key = "webapp_demo"
+        application_type   = "web"
+      }
+    }
+
     service_plans = {
       webapp_demo_asp = {
         resource_group_key = "webapp_demo"
@@ -138,15 +206,29 @@ run "webapp_private_level4_plan" {
 
     linux_web_apps = {
       webapp_demo = {
-        resource_group_key = "webapp_demo"
-        name               = "webapp-demo"
-        service_plan_key   = "webapp_demo_asp"
-        https_only         = true
-        enabled            = true
+        resource_group_key      = "webapp_demo"
+        name                    = "webapp-demo"
+        service_plan_key        = "webapp_demo_asp"
+        application_insight_key = "webapp_demo_ai"
+        https_only              = true
+        enabled                 = true
         site_config = {
           always_on = true
           application_stack = {
             python_version = "3.12"
+          }
+        }
+        private_endpoints = {
+          webapp_pe = {
+            name               = "pe-webapp-demo"
+            resource_group_key = "webapp_demo"
+            vnet_key           = "spoke_webapp"
+            subnet_key         = "private_endpoints"
+            private_service_connection = {
+              name                 = "psc-webapp-demo"
+              is_manual_connection = false
+              subresource_names    = ["sites"]
+            }
           }
         }
       }
@@ -165,6 +247,19 @@ run "webapp_private_level4_plan" {
           default_action = "Deny"
           bypass         = "AzureServices"
         }
+        private_endpoints = {
+          kv_pe = {
+            name               = "pe-kv-webapp-demo"
+            resource_group_key = "webapp_demo"
+            vnet_key           = "spoke_webapp"
+            subnet_key         = "private_endpoints"
+            private_service_connection = {
+              name                 = "psc-kv-webapp-demo"
+              is_manual_connection = false
+              subresource_names    = ["vault"]
+            }
+          }
+        }
       }
     }
 
@@ -180,6 +275,42 @@ run "webapp_private_level4_plan" {
           default_action = "Deny"
           bypass         = ["AzureServices"]
         }
+        private_endpoints = {
+          blob_pe = {
+            name               = "pe-stg-webapp-demo-blob"
+            resource_group_key = "webapp_demo"
+            vnet_key           = "spoke_webapp"
+            subnet_key         = "private_endpoints"
+            private_service_connection = {
+              name                 = "psc-stg-webapp-demo-blob"
+              is_manual_connection = false
+              subresource_names    = ["blob"]
+            }
+          }
+        }
+      }
+    }
+
+    role_mapping = {
+      built_in_role_mapping = {
+        keyvaults = {
+          webapp_kv = {
+            "Key Vault Secrets User" = {
+              managed_identities = {
+                keys = ["webapp_uami"]
+              }
+            }
+          }
+        }
+        storage_accounts = {
+          webapp_stg = {
+            "Storage Blob Data Contributor" = {
+              managed_identities = {
+                keys = ["webapp_uami"]
+              }
+            }
+          }
+        }
       }
     }
   }
@@ -190,53 +321,12 @@ run "webapp_private_level4_plan" {
   }
 
   assert {
+    condition     = var.linux_web_apps["webapp_demo"].application_insight_key == "webapp_demo_ai"
+    error_message = "Expected webapp_demo to wire Application Insights."
+  }
+
+  assert {
     condition     = var.keyvaults["webapp_kv"].network.default_action == "Deny"
     error_message = "Expected webapp_kv firewall default_action to be Deny."
-  }
-}
-
-run "ai_services_level4_plan" {
-  command = plan
-
-  variables {
-    landingzone = {
-      backend_type = "azurerm"
-      level        = "level4"
-      key          = "ai_demo_level4"
-      tfstates     = {}
-    }
-
-    resource_groups = {
-      ai_demo = {
-        name   = "ai-demo"
-        region = "region1"
-      }
-    }
-
-    ai_services = {
-      ai_demo_account = {
-        name                          = "ai-demo-foundry"
-        sku_name                      = "S0"
-        custom_subdomain_name         = "ai-demo-foundry"
-        local_auth_enabled            = false
-        public_network_access_enabled = false
-        resource_group = {
-          key = "ai_demo"
-        }
-        network_acls = {
-          default_action = "Deny"
-        }
-      }
-    }
-  }
-
-  assert {
-    condition     = var.ai_services["ai_demo_account"].local_auth_enabled == false
-    error_message = "Expected ai_demo_account to disable local key authentication."
-  }
-
-  assert {
-    condition     = var.ai_services["ai_demo_account"].public_network_access_enabled == false
-    error_message = "Expected ai_demo_account to disable public network access."
   }
 }

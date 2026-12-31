@@ -17,6 +17,10 @@ Every enterprise platform can toggle individual networking capabilities independ
 | **Azure Bastion** | `enable_bastion` | `AzureBastionSubnet` (`/26`) + Bastion Host | Private jumpbox / DevBox / GitOps agents |
 | **DDoS Protection Plan** | `enable_ddos_protection` | Standard DDoS Protection Plan attached to Hub VNet | Basic platform DDoS protection |
 
+## Central Private DNS Zones
+
+See [`private_dns.tfvars.example`](./private_dns.tfvars.example) for the standard Private DNS Zones (`vaultcore`, `blob`, `azurewebsites`, `cognitiveservices`, `openai`, `services.ai`, `search`) and their Hub VNet links (`private_dns_vnet_links`) required by the Web App, AI, and SAP workload blueprints.
+
 ## Deploying with Rover
 
 ```bash
