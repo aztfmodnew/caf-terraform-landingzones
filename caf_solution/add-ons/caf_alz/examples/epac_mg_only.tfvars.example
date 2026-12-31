@@ -1,0 +1,16 @@
+# Mode B (Opt-in): Management Groups & Subscription Placement only — Policies & AMBA delegated to EPAC
+governance_mode  = "epac"
+enable_amba      = false
+location         = "westeurope"
+enable_telemetry = false
+
+subscription_placement = {
+  management = {
+    subscription_id       = "00000000-0000-0000-0000-000000000001"
+    management_group_name = "management"
+  }
+  connectivity = {
+    subscription_id       = "00000000-0000-0000-0000-000000000002"
+    management_group_name = "connectivity"
+  }
+}

@@ -128,6 +128,7 @@ Rather than maintaining separate codebases per topology, `caf-terraform-landingz
 
 ## 6. Related Templates & Reference Blueprints
 
+- **ALZ Governance & AMBA (`level1`)**: [`caf_solution/add-ons/caf_alz/README.md`](../../caf_solution/add-ons/caf_alz/README.md) *(Modern `Azure/avm-ptn-alz/azurerm` with native AMBA in `terraform_alz` mode and opt-in `epac` MG-only mode)*
 - Classic Hub-and-Spoke (`level2`): [`templates/platform/level2/connectivity/hub_vnet/README.md`](../../templates/platform/level2/connectivity/hub_vnet/README.md)
 - Generic ASVM (`level3`): [`templates/asvm/generic/README.md`](../../templates/asvm/generic/README.md)
 - Data & AI ASVM reference (`orion`): [`templates/asvm/orion/readme.md`](../../templates/asvm/orion/readme.md)

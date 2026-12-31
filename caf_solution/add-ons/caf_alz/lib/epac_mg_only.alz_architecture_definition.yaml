@@ -1,0 +1,52 @@
+name: epac_mg_only
+management_groups:
+  - id: alz
+    display_name: Azure Landing Zones
+    archetypes: []
+    exists: false
+    parent_id: null
+  - id: platform
+    display_name: Platform
+    archetypes: []
+    exists: false
+    parent_id: alz
+  - id: management
+    display_name: Management
+    archetypes: []
+    exists: false
+    parent_id: platform
+  - id: connectivity
+    display_name: Connectivity
+    archetypes: []
+    exists: false
+    parent_id: platform
+  - id: identity
+    display_name: Identity
+    archetypes: []
+    exists: false
+    parent_id: platform
+  - id: landingzones
+    display_name: Landing Zones
+    archetypes: []
+    exists: false
+    parent_id: alz
+  - id: corp
+    display_name: Corp
+    archetypes: []
+    exists: false
+    parent_id: landingzones
+  - id: online
+    display_name: Online
+    archetypes: []
+    exists: false
+    parent_id: landingzones
+  - id: sandboxes
+    display_name: Sandboxes
+    archetypes: []
+    exists: false
+    parent_id: alz
+  - id: decommissioned
+    display_name: Decommissioned
+    archetypes: []
+    exists: false
+    parent_id: alz
