@@ -1,5 +1,5 @@
 # Offline E2E Terraform plan tests for AI Landing Zone and SAP on Azure blueprints using mock providers.
-# Validates full resource graphs through caf_solution into aztfmodnew/caf/azurerm ~> 5.1.0 with zero Azure credentials.
+# Validates full resource graphs through caf_solution into aztfmodnew/caf/azurerm ~> 5.2.0 with zero Azure credentials.
 
 mock_provider "azurerm" {
   mock_data "azurerm_client_config" {

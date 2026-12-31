@@ -1,6 +1,6 @@
 # Offline E2E Terraform plan tests for caf_solution using mock providers (no Azure credentials required).
 # Validates that Classic Hub-and-Spoke (level2 + Private DNS) and Private Web App (level4 + App Insights + RBAC + PEs)
-# tfvars schemas flow cleanly through caf_solution into aztfmodnew/caf/azurerm ~> 5.1.0.
+# tfvars schemas flow cleanly through caf_solution into aztfmodnew/caf/azurerm ~> 5.2.0.
 
 mock_provider "azurerm" {
   mock_data "azurerm_client_config" {

@@ -1,6 +1,6 @@
 module "caf" {
   source  = "aztfmodnew/caf/azurerm"
-  version = "~> 5.1.0"
+  version = "~> 5.2.0"
   # source = "/tf/caf-module"
 
   current_landingzone_key               = var.landingzone.key
