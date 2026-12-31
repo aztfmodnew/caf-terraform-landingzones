@@ -6,7 +6,7 @@ It validates every cross-level link at low Azure cost:
 - **`level1`** → diagnostic logs / platform settings
 - **`level2`** → Hub connectivity (Hub-and-Spoke VNet peering or Virtual WAN) & Private DNS Zones
 - **`level3` (`lz_webapp`)** → Spoke VNet (`snet-app` delegated to `Microsoft.Web/serverFarms` + `snet-pe` for Private Endpoints), NSGs, hub peering, and User Assigned Managed Identity
-- **`level4` (`webapp_demo`)** → Linux App Service Plan (`B1`), Private Linux Web App (VNet Integration + Private Endpoint + HTTPS-only), RBAC Key Vault (Private Endpoint), and Storage Account (Private Endpoint)
+- **`level4` (`webapp_demo`)** → Linux App Service Plan (`B1`), Private Linux Web App (VNet Integration + Private Endpoint + HTTPS-only + Application Insights), RBAC Key Vault (Private Endpoint), Storage Account (Private Endpoint), and least-privilege `role_mapping` for `webapp_uami`
 
 ## Works in Monorepo and Multirepo
 

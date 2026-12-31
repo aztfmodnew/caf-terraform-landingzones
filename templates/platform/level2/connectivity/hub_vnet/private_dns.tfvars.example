@@ -1,0 +1,68 @@
+# Central Private DNS Zones in the Connectivity Hub (level2)
+# Linked to the Hub VNet so all peered Spokes resolve Private Endpoints via Hub DNS / Private DNS Resolver.
+private_dns = {
+  vaultcore = {
+    name               = "privatelink.vaultcore.azure.net"
+    resource_group_key = "hub_connectivity"
+  }
+  blob = {
+    name               = "privatelink.blob.core.windows.net"
+    resource_group_key = "hub_connectivity"
+  }
+  azurewebsites = {
+    name               = "privatelink.azurewebsites.net"
+    resource_group_key = "hub_connectivity"
+  }
+  cognitiveservices = {
+    name               = "privatelink.cognitiveservices.azure.com"
+    resource_group_key = "hub_connectivity"
+  }
+  openai = {
+    name               = "privatelink.openai.azure.com"
+    resource_group_key = "hub_connectivity"
+  }
+  ai_services = {
+    name               = "privatelink.services.ai.azure.com"
+    resource_group_key = "hub_connectivity"
+  }
+  search = {
+    name               = "privatelink.search.windows.net"
+    resource_group_key = "hub_connectivity"
+  }
+}
+
+private_dns_vnet_links = {
+  hub_links = {
+    vnet_key = "hub_region1"
+    private_dns_zones = {
+      vaultcore = {
+        name = "link-hub-vaultcore"
+        key  = "vaultcore"
+      }
+      blob = {
+        name = "link-hub-blob"
+        key  = "blob"
+      }
+      azurewebsites = {
+        name = "link-hub-azurewebsites"
+        key  = "azurewebsites"
+      }
+      cognitiveservices = {
+        name = "link-hub-cognitiveservices"
+        key  = "cognitiveservices"
+      }
+      openai = {
+        name = "link-hub-openai"
+        key  = "openai"
+      }
+      ai_services = {
+        name = "link-hub-ai-services"
+        key  = "ai_services"
+      }
+      search = {
+        name = "link-hub-search"
+        key  = "search"
+      }
+    }
+  }
+}
