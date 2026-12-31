@@ -1,6 +1,6 @@
 # Reference Workload Blueprint — AI Landing Zone (Azure AI Services / Foundry)
 
-This blueprint deploys a private-by-default **AI Landing Zone (`level3` + `level4`)** using `caf_solution` and the `ai_services` module in `aztfmodnew/caf/azurerm ~> 5.1.0`:
+This blueprint deploys a private-by-default **AI Landing Zone (`level3` + `level4`)** using `caf_solution` and the `ai_services` module in `aztfmodnew/caf/azurerm ~> 5.2.0`:
 
 - **`level3` (`lz_ai`)**: Spoke VNet (`snet-ai-pe` for Private Endpoints + `snet-ai-app` for AI apps/APIM), Hub VNet peering (`vnet_peerings_v1`), and User Assigned Managed Identity (`ai_operator_uami`).
 - **`level4` (`ai_demo`)**: Azure AI Services (`ai_services`, `local_auth_enabled = false`, `public_network_access_enabled = false`, `network_acls.default_action = "Deny"`, Private Endpoint), AI Foundry Project (`cognitive_account_project`), Model Deployment (`cognitive_deployment` — `gpt-4o-mini`), Azure AI Search (`search_services`, Entra ID only + Private Endpoint), RBAC Key Vault (Private Endpoint), Storage Account (Private Endpoint), and least-privilege `role_mapping` for `ai_operator_uami`.

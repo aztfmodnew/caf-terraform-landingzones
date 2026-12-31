@@ -4,8 +4,8 @@ Add-ons extend `caf_solution` with specialized standalone landing zone modules (
 
 | Add-on | Status | Terraform | `azurerm` | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `azure_devops` | Active | `>= 1.8.0` | via `caf ~> 5.1.0` | Uses `aztfmodnew/caf/azurerm ~> 5.1.0` & `aztfmodnew/azurecaf >= 3.1.0` |
-| `azure_devops_agent` | Active | `>= 1.8.0` | via `caf ~> 5.1.0` | Uses `aztfmodnew/caf/azurerm ~> 5.1.0` & `aztfmodnew/azurecaf >= 3.1.0` |
+| `azure_devops` | Active | `>= 1.8.0` | via `caf ~> 5.2.0` | Uses `aztfmodnew/caf/azurerm ~> 5.2.0` & `aztfmodnew/azurecaf >= 3.1.0` |
+| `azure_devops_agent` | Active | `>= 1.8.0` | via `caf ~> 5.2.0` | Uses `aztfmodnew/caf/azurerm ~> 5.2.0` & `aztfmodnew/azurecaf >= 3.1.0` |
 | `azure_devops_v1` | Active | `>= 1.8.0` | `>= 4.0.0` | Standalone Azure DevOps provider add-on |
 | `aks_applications` | Active | `>= 1.8.0` | `>= 4.0.0` | Helm/Kubernetes app deployment on AKS |
 | `aks_applications_v2` | Active (Updated) | `>= 1.8.0` | `>= 4.0.0` | Updated from `azurerm ~> 2.99.0`; fixed `keyvault_id` typo |
