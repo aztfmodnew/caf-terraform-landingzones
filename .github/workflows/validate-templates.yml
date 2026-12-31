@@ -68,6 +68,7 @@ jobs:
         module:
           - caf_launchpad
           - caf_solution
+          - caf_solution/add-ons/caf_alz
 
     steps:
       - name: Checkout

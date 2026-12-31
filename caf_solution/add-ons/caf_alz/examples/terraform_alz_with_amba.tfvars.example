@@ -1,0 +1,21 @@
+# Mode A (Default): ALZ + Native AMBA via Azure/avm-ptn-alz/azurerm
+governance_mode  = "terraform_alz"
+enable_amba      = true
+location         = "westeurope"
+enable_telemetry = false
+
+subscription_placement = {
+  management = {
+    subscription_id       = "00000000-0000-0000-0000-000000000001"
+    management_group_name = "management"
+  }
+  connectivity = {
+    subscription_id       = "00000000-0000-0000-0000-000000000002"
+    management_group_name = "connectivity"
+  }
+}
+
+policy_default_values = {
+  # Provide your Log Analytics Workspace ID (from level1/management) and AMBA alerting parameters
+  log_analytics_workspace_id = "\"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-mgmt/providers/Microsoft.OperationalInsights/workspaces/law-mgmt\""
+}
