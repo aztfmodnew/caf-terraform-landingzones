@@ -1,6 +1,6 @@
 module "launchpad" {
   source  = "aztfmodnew/caf/azurerm"
-  version = "~> 5.2.0"
+  version = "~> 5.3.0"
   # source = "/tf/caf-module"
   # source = "git::https://github.com/aztfmodnew/terraform-azurerm-caf.git?ref=main"
 
