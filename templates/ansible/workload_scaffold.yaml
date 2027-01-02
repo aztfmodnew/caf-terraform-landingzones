@@ -23,7 +23,8 @@
     cidr_prefix: ""
     connectivity_mode: "hub_vnet"
     connectivity_lz_key: ""
-    virtual_hub_key: "hub_region1"
+    connectivity_tfstate: ""
+    virtual_hub_key: "prod"
     validate_output: true
 
   tasks:
@@ -54,6 +55,7 @@
             ]
             + (['--cidr-prefix', cidr_prefix] if cidr_prefix | length > 0 else [])
             + (['--connectivity-lz-key', connectivity_lz_key] if connectivity_lz_key | length > 0 else [])
+            + (['--connectivity-tfstate', connectivity_tfstate] if connectivity_tfstate | length > 0 else [])
             + (['--validate'] if validate_output | bool else [])
           }}
       register: scaffold_result

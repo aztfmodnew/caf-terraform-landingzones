@@ -105,6 +105,17 @@ virtual_hub_connections = {{
     return content.rstrip() + "\n\n" + vwan_block
 
 
+def validate_cidr_prefix(prefix: str) -> None:
+    """Validate a two-octet IPv4 prefix (each octet 0-255, no leading zeros)."""
+    parts = prefix.split(".")
+    if len(parts) != 2 or not all(
+        p.isdigit() and str(int(p)) == p and 0 <= int(p) <= 255 for p in parts
+    ):
+        raise ValueError(
+            f"Invalid --cidr-prefix '{prefix}': expected two valid IPv4 octets (0-255, no leading zeros) like '10.60'."
+        )
+
+
 def transform_content(
     content: str,
     filename: str,
@@ -115,6 +126,7 @@ def transform_content(
     cidr_prefix: str,
     connectivity_mode: str,
     connectivity_lz_key: str,
+    connectivity_tfstate: str,
     virtual_hub_key: str,
 ) -> str:
     short = meta["short"]
@@ -122,28 +134,32 @@ def transform_content(
     new_level4_key = f"{under_name}_workload"
     new_spoke_key = f"spoke_{under_name}"
     new_level3_rg = f"lz_{under_name}_net"
-    new_level4_rg = f"{under_name}_rg"
+    new_level3_id_rg = f"lz_{under_name}_id"
 
-    replacements = [
-        (meta["level3_key"], new_level3_key),
-        (meta["level4_key"], new_level4_key),
-        (meta["spoke_key"], new_spoke_key),
-        (meta["level3_rg"], new_level3_rg),
-        (meta["level4_rg"], new_level4_rg),
-        (f"spoke-{short}", f"spoke-{hyphen_name}"),
-        (f"lz-{short}-net", f"lz-{hyphen_name}-net"),
-        (f"{short}-demo", hyphen_name),
-        (f"{short}demo", hyphen_name.replace("-", "")),
-        ("connectivity_hub_vnet", connectivity_lz_key),
-    ]
-    for old, new in replacements:
-        content = content.replace(old, new)
-
+    # Single-pass replacement (longest match first) prevents sequential rewrites
+    # from mutating already-generated identifiers (e.g. when workload_name="webapp-demo").
+    replacements: dict[str, str] = {
+        meta["level3_key"]: new_level3_key,
+        meta["level4_key"]: new_level4_key,
+        meta["spoke_key"]: new_spoke_key,
+        meta["level3_rg"]: new_level3_rg,
+        f"lz_{short}_id": new_level3_id_rg,
+        f"spoke-{short}": f"spoke-{hyphen_name}",
+        f"lz-{short}-net": f"lz-{hyphen_name}-net",
+        f"lz-{short}-identity": f"lz-{hyphen_name}-identity",
+        f"{short}-demo": hyphen_name,
+        f"{short}demo": hyphen_name.replace("-", ""),
+        "connectivity_hub_vnet_prod.tfstate": connectivity_tfstate,
+        "connectivity_hub_vnet.tfstate": connectivity_tfstate,
+        "connectivity_hub_vnet": connectivity_lz_key,
+    }
     if region != "region1":
-        content = content.replace('"region1"', f'"{region}"')
-
+        replacements['"region1"'] = f'"{region}"'
     if cidr_prefix != meta["cidr_prefix"]:
-        content = content.replace(f'"{meta["cidr_prefix"]}.', f'"{cidr_prefix}.')
+        replacements[f'"{meta["cidr_prefix"]}.'] = f'"{cidr_prefix}.'
+
+    pattern = re.compile("|".join(re.escape(k) for k in sorted(replacements, key=len, reverse=True)))
+    content = pattern.sub(lambda m: replacements[m.group(0)], content)
 
     if filename == "networking.tfvars" and connectivity_mode == "vwan":
         content = replace_peering_with_vwan(
@@ -166,20 +182,34 @@ def main() -> int:
     parser.add_argument("--region", default="region1", help="Logical CAF region key (default: region1)")
     parser.add_argument("--cidr-prefix", default=None, help="Two-octet CIDR prefix (e.g. 10.60); defaults to template prefix")
     parser.add_argument("--connectivity-mode", choices=["hub_vnet", "vwan"], default="hub_vnet")
-    parser.add_argument("--connectivity-lz-key", default=None, help="Level 2 connectivity landing zone key")
-    parser.add_argument("--virtual-hub-key", default="hub_region1", help="Virtual Hub key when connectivity-mode=vwan")
+    parser.add_argument(
+        "--connectivity-lz-key",
+        default=None,
+        help="Level 2 connectivity landing zone key (default: connectivity_hub_vnet for hub_vnet, connectivity_virtual_hubs_prod for vwan)",
+    )
+    parser.add_argument(
+        "--connectivity-tfstate",
+        default=None,
+        help="Level 2 connectivity tfstate filename (default: connectivity_hub_vnet_prod.tfstate for hub_vnet, <connectivity_lz_key>.tfstate for vwan)",
+    )
+    parser.add_argument("--virtual-hub-key", default="prod", help="Virtual Hub key when connectivity-mode=vwan (default: prod)")
     parser.add_argument("--validate", action="store_true", help="Run scripts/validate_tfvars.py on generated folders")
     args = parser.parse_args()
 
     meta = BLUEPRINTS[args.workload_type]
     hyphen_name, under_name = slugify(args.workload_name)
     cidr_prefix = args.cidr_prefix or meta["cidr_prefix"]
-    if not re.match(r"^\d{1,3}\.\d{1,3}$", cidr_prefix):
-        raise ValueError(f"Invalid --cidr-prefix '{cidr_prefix}': expected two octets like '10.60'.")
+    validate_cidr_prefix(cidr_prefix)
 
     connectivity_lz_key = args.connectivity_lz_key or (
-        "connectivity_virtual_wan" if args.connectivity_mode == "vwan" else "connectivity_hub_vnet"
+        "connectivity_virtual_hubs_prod" if args.connectivity_mode == "vwan" else "connectivity_hub_vnet"
     )
+    if args.connectivity_tfstate:
+        connectivity_tfstate = args.connectivity_tfstate
+    elif args.connectivity_mode == "hub_vnet" and not args.connectivity_lz_key:
+        connectivity_tfstate = "connectivity_hub_vnet_prod.tfstate"
+    else:
+        connectivity_tfstate = f"{connectivity_lz_key}.tfstate"
 
     src_root = args.landingzones_root / "templates" / "workloads" / args.workload_type
     dst_l3 = args.output_dir / "level3" / f"lz-{hyphen_name}"
@@ -201,6 +231,7 @@ def main() -> int:
                 cidr_prefix=cidr_prefix,
                 connectivity_mode=args.connectivity_mode,
                 connectivity_lz_key=connectivity_lz_key,
+                connectivity_tfstate=connectivity_tfstate,
                 virtual_hub_key=args.virtual_hub_key,
             )
             (dst_dir / src_file.name).write_text(rendered, encoding="utf-8")
