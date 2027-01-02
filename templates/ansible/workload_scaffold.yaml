@@ -1,0 +1,64 @@
+---
+# Lightweight Ansible wrapper for scaffolding new CAF level3 + level4 workloads
+# from templates/workloads/<workload_type>/ without duplicating .tfvars in Jinja2.
+#
+# Example:
+#   ansible-playbook templates/ansible/workload_scaffold.yaml \
+#     -e workload_type=aks_landing_zone \
+#     -e workload_name=payments \
+#     -e output_dir=./workloads \
+#     -e cidr_prefix=10.60 \
+#     -e connectivity_mode=vwan
+- name: Scaffold CAF level3 + level4 workload from reference blueprint
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    landingzones_root: "{{ playbook_dir }}/../.."
+    workload_type: "webapp_private"
+    workload_name: "demo-app"
+    output_dir: "./workloads"
+    region: "region1"
+    cidr_prefix: ""
+    connectivity_mode: "hub_vnet"
+    connectivity_lz_key: ""
+    virtual_hub_key: "hub_region1"
+    validate_output: true
+
+  tasks:
+    - name: Validate required workload_type and workload_name parameters
+      ansible.builtin.assert:
+        that:
+          - workload_type in ['webapp_private', 'ai_landing_zone', 'sap_landing_zone', 'aks_landing_zone', 'data_landing_zone']
+          - workload_name | length > 1
+          - connectivity_mode in ['hub_vnet', 'vwan']
+        fail_msg: >-
+          Provide valid workload_type (webapp_private|ai_landing_zone|sap_landing_zone|aks_landing_zone|data_landing_zone),
+          workload_name, and connectivity_mode (hub_vnet|vwan).
+
+    - name: Generate level3 and level4 workload .tfvars
+      ansible.builtin.command:
+        argv: >-
+          {{
+            [
+              'python3',
+              landingzones_root ~ '/scripts/scaffold_workload.py',
+              '--landingzones-root', landingzones_root,
+              '--workload-type', workload_type,
+              '--workload-name', workload_name,
+              '--output-dir', output_dir,
+              '--region', region,
+              '--connectivity-mode', connectivity_mode,
+              '--virtual-hub-key', virtual_hub_key
+            ]
+            + (['--cidr-prefix', cidr_prefix] if cidr_prefix | length > 0 else [])
+            + (['--connectivity-lz-key', connectivity_lz_key] if connectivity_lz_key | length > 0 else [])
+            + (['--validate'] if validate_output | bool else [])
+          }}
+      register: scaffold_result
+      changed_when: true
+
+    - name: Display scaffolding result
+      ansible.builtin.debug:
+        var: scaffold_result.stdout_lines

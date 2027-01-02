@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "templates/**"
-      - "scripts/validate_*.py"
+      - "scripts/*.py"
       - "caf_solution/**"
       - "caf_launchpad/**"
       - ".github/workflows/validate-templates.yml"
@@ -13,7 +13,7 @@ on:
       - main
     paths:
       - "templates/**"
-      - "scripts/validate_*.py"
+      - "scripts/*.py"
       - "caf_solution/**"
       - "caf_launchpad/**"
 
@@ -56,8 +56,27 @@ jobs:
       - name: Validate Jinja2 templates & Hub-and-Spoke platform_features matrix
         run: python3 scripts/validate_templates_jinja.py
 
-      - name: Ansible syntax check on ignite playbook
-        run: ansible-playbook --syntax-check templates/ansible/ansible.yaml
+      - name: Ansible syntax check on ignite & workload_scaffold playbooks
+        run: |
+          ansible-playbook --syntax-check templates/ansible/ansible.yaml
+          ansible-playbook --syntax-check templates/ansible/workload_scaffold.yaml
+
+      - name: Test workload_scaffold.yaml across all 5 blueprints (hub_vnet & vwan)
+        run: |
+          TMP=$(mktemp -d)
+          idx=60
+          for wt in webapp_private ai_landing_zone sap_landing_zone aks_landing_zone data_landing_zone; do
+            for mode in hub_vnet vwan; do
+              idx=$((idx + 1))
+              ansible-playbook templates/ansible/workload_scaffold.yaml \
+                -e workload_type="$wt" \
+                -e workload_name="ci-${idx}" \
+                -e output_dir="$TMP" \
+                -e cidr_prefix="10.${idx}" \
+                -e connectivity_mode="$mode" \
+                -e validate_output=true
+            done
+          done
 
   terraform-validate:
     name: Terraform validate (${{ matrix.module }})
